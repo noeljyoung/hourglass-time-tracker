@@ -12,6 +12,7 @@ describe("parseNotionPageId", () => {
     [`https://notion.so/acme/${DASHED}`],
     [`https://www.notion.so/acme/abcdef0123456789abcdef0123456789?v=1&p=${ID}&pm=s`],
     [`https://acme.notion.site/Page-${ID.toUpperCase()}`],
+    [`https://app.notion.com/p/Sweep-slow-queries-${ID}?v=1&source=copy_link`],
     [ID],
     [DASHED],
   ])("parses %s", (input) => {

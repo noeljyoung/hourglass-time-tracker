@@ -17,7 +17,7 @@ export function parseNotionPageId(input: string): string | null {
   } catch {
     return null;
   }
-  if (!/(^|\.)notion\.(so|site)$/i.test(url.hostname)) return null;
+  if (!/(^|\.)notion\.(so|site|com)$/i.test(url.hostname)) return null;
 
   const peek = url.searchParams.get("p");
   if (peek && /^[0-9a-f]{32}$/i.test(peek)) return dash(peek);
