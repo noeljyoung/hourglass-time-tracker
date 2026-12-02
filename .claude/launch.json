@@ -1,0 +1,14 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dev-sandbox",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "PORT=4510 DATABASE_PATH=$PWD/data/dev-sandbox.db npm run dev -w server & HOURGLASS_API=http://127.0.0.1:4510 npm run dev -w web -- --port 5180 --strictPort & wait"
+      ],
+      "port": 5180
+    }
+  ]
+}

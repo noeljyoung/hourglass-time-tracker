@@ -1,0 +1,14 @@
+services:
+  hourglass:
+    build: .
+    image: hourglass:latest
+    container_name: hourglass
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:4500:4500"
+    volumes:
+      - ./data:/data
+    environment:
+      DATABASE_PATH: /data/hourglass.db
+      # Display time zone; set TZ in .env (e.g. TZ=Europe/Berlin).
+      TZ: ${TZ:-UTC}
