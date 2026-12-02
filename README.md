@@ -1,6 +1,25 @@
-# Hourglass
+<p align="center">
+  <img src="docs/logo.svg" alt="" width="96" height="96">
+</p>
 
-A small local time tracker. Track time against tickets, aggregate it, and expose it over MCP so Claude can post worklogs to Notion.
+<h1 align="center">Hourglass</h1>
+
+<p align="center">
+  A small local time tracker. Track time against tickets, aggregate it, and expose it over MCP so Claude can post worklogs to Notion.
+</p>
+
+## Screenshots
+
+The week calendar: drag to create, move and resize entries, edit them in the side panel, and run a timer from the top bar. Locked entries are already posted to Notion.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/calendar-dark.png">
+  <img src="docs/screenshots/calendar-light.png" alt="Week calendar with time entries, a running timer and the edit panel open">
+</picture>
+
+The logs: filter entries, select them, and see them aggregated per ticket per day, rounded up, before marking them as posted.
+
+<img src="docs/screenshots/logs.png" alt="Logs view with unposted entries selected and the aggregate panel">
 
 ## Layout
 
