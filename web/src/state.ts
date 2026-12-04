@@ -142,18 +142,26 @@ export function createAppState() {
       setState((s) => void (s.selectedId = id));
     },
 
-    addTicket(t: Ticket) {
+    /** Adds a new ticket or merges an updated one, everywhere it is shown. */
+    putTicket(t: Ticket) {
       setState((s) => {
-        s.tickets.push(t);
+        const i = s.tickets.findIndex((x) => x.id === t.id);
+        if (i >= 0) reconcile(t, "id")(s.tickets[i]!);
+        else s.tickets.push(t);
         s.tickets.sort((a, b) => a.key.localeCompare(b.key));
+        // Entries carry their own copy of the ticket.
+        for (const e of s.entries) if (e.ticketId === t.id) reconcile(t, "id")(e.ticket);
+        if (s.running?.ticketId === t.id) reconcile(t, "id")(s.running.ticket);
+        if (s.lastTicket?.id === t.id) reconcile(t, "id")(s.lastTicket);
       });
     },
 
-    async startTimer(ticketId: number, weekStart: string) {
-      const res = await run(() => api.startTimer(ticketId));
-      if (!res) return;
+    async startTimer(ticketId: number, weekStart: string, billingType?: string | null) {
+      const res = await run(() => api.startTimer(ticketId, billingType));
+      if (!res) return undefined;
       setRunning(res.entry);
       await loadWeek(weekStart);
+      return res.entry;
     },
 
     async stopTimer(weekStart: string) {

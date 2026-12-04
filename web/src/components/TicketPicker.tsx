@@ -1,7 +1,7 @@
 import { createMemo, createSignal, For, Show, useContext } from "solid-js";
 import type { Ticket } from "../api";
 import { AppContext } from "../state";
-import { NewTicketDialog } from "./NewTicketDialog";
+import { TicketDialog } from "./TicketDialog";
 
 interface Props {
   value: Ticket | null;
@@ -116,12 +116,11 @@ export function TicketPicker(props: Props) {
         </ul>
       </Show>
       <Show when={creating() !== null}>
-        <NewTicketDialog
+        <TicketDialog
           initialKey={creating() ?? ""}
           onClose={() => setCreating(null)}
-          onCreated={(t) => {
-            actions.addTicket(t);
-            setCreating(null);
+          onSaved={(t) => {
+            actions.putTicket(t);
             setQuery("");
             setOpen(false);
             props.onSelect(t);

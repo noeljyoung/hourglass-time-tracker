@@ -244,6 +244,27 @@ describe("timer", () => {
     expect((await t.http.get("/api/timer")).body.running).toBeNull();
   });
 
+  it("starts a timer with a billing type, switching when only the billing type differs", async () => {
+    const t = setupApp("2026-12-01T08:00:00Z");
+    const a = await t.ticket();
+    const s1 = (await t.http.post("/api/timer/start").send({ ticketId: a.id, billingType: "Meeting" }).expect(200))
+      .body;
+    expect(s1.entry).toMatchObject({ ticketId: a.id, billingType: "Meeting", endAt: null });
+
+    // Same ticket and billing type: no-op. Same ticket without a billing type: no-op too.
+    t.setNow("2026-12-01T08:10:00Z");
+    expect((await t.http.post("/api/timer/start").send({ ticketId: a.id, billingType: "Meeting" })).body.entry.id).toBe(
+      s1.entry.id,
+    );
+    expect((await t.http.post("/api/timer/start").send({ ticketId: a.id })).body.entry.id).toBe(s1.entry.id);
+
+    // Same ticket, another billing type: stops the running entry and starts a new one.
+    t.setNow("2026-12-01T08:20:00Z");
+    const s2 = (await t.http.post("/api/timer/start").send({ ticketId: a.id, billingType: null })).body;
+    expect(s2.stopped).toMatchObject({ id: s1.entry.id, endAt: "2026-12-01T08:20:00.000Z" });
+    expect(s2.entry).toMatchObject({ ticketId: a.id, billingType: null, endAt: null });
+  });
+
   it("rejects unknown tickets", async () => {
     const t = setupApp();
     await t.http.post("/api/timer/start").send({ ticketKey: "NOPE-1" }).expect(400);

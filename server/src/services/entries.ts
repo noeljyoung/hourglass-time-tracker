@@ -276,19 +276,26 @@ export interface StartResult {
   stopped: Entry | null;
 }
 
-/** Starts a timer. Stops any running entry first; a no-op if that ticket is already running. */
-export function startTimer(db: DB, ticketId: number, now: number): StartResult {
+/**
+ * Starts a timer. Stops any running entry first; a no-op if that ticket is already running
+ * (with the same billing type, when one is given).
+ * billingType: the new entry's billing type; null or omitted means the ticket default.
+ */
+export function startTimer(db: DB, ticketId: number, now: number, billingType?: string | null): StartResult {
+  const bt = billingType?.trim() || null;
   return db.transaction(() => {
     getTicket(db, ticketId);
     const running = getRunningEntry(db);
-    if (running?.ticketId === ticketId) return { entry: running, stopped: null };
+    if (running?.ticketId === ticketId && (billingType === undefined || running.billingType === bt)) {
+      return { entry: running, stopped: null };
+    }
     const stopped = running ? stopRunning(db, running, now) : null;
     const nowIso = toIso(now);
     const info = db
       .prepare(
-        `INSERT INTO time_entries (ticket_id, start_at, created_at, updated_at) VALUES (?, ?, ?, ?)`,
+        `INSERT INTO time_entries (ticket_id, start_at, billing_type, created_at, updated_at) VALUES (?, ?, ?, ?, ?)`,
       )
-      .run(ticketId, nowIso, nowIso, nowIso);
+      .run(ticketId, nowIso, bt, nowIso, nowIso);
     return { entry: getEntry(db, Number(info.lastInsertRowid)), stopped };
   })();
 }

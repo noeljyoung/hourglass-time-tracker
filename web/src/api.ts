@@ -133,8 +133,9 @@ export const api = {
     request<Entry[]>("POST", "/entries/mark-posted", { entryIds, posted, notionWorklogUrl }),
 
   timer: () => request<{ running: Entry | null; lastTicket: Ticket | null }>("GET", "/timer"),
-  startTimer: (ticketId: number) =>
-    request<{ entry: Entry; stopped: Entry | null }>("POST", "/timer/start", { ticketId }),
+  /** billingType: omit for the ticket default (and to keep a running timer on the same ticket). */
+  startTimer: (ticketId: number, billingType?: string | null) =>
+    request<{ entry: Entry; stopped: Entry | null }>("POST", "/timer/start", { ticketId, billingType }),
   stopTimer: () => request<{ stopped: Entry | null }>("POST", "/timer/stop", {}),
 
   aggregate: (entryIds: number[]) => request<AggregateResult>("POST", "/aggregate", { entryIds }),

@@ -2,7 +2,7 @@ import { createMemo, createSignal, Show, useContext } from "solid-js";
 import type { Entry, EntryPatch, Ticket } from "../api";
 import { AppContext } from "../state";
 import { atLocalTime, fmtDate, fmtDuration, fmtElapsed, fmtTime, localDate, MINUTE } from "../time";
-import { OptionInput } from "./NewTicketDialog";
+import { OptionInput, TicketDialog } from "./TicketDialog";
 import { TicketPicker } from "./TicketPicker";
 import { LockIcon } from "./WeekCalendar";
 
@@ -31,8 +31,28 @@ export function EditPanel(props: { entry: Entry }) {
   const [billingType, setBillingType] = createSignal(() => init().billingType);
   const [note, setNote] = createSignal(() => init().note);
   const [saving, setSaving] = createSignal(false);
+  const [editingTicket, setEditingTicket] = createSignal(false);
 
   const running = () => props.entry.endAt === null;
+  /** A timer already runs on this entry's ticket and billing type, so starting would do nothing. */
+  const alreadyRunning = () =>
+    !!state.running &&
+    state.running.ticketId === props.entry.ticketId &&
+    state.running.billingType === props.entry.billingType;
+  let starting = false;
+
+  /** Starts a new timer from now on this entry's ticket and billing type, then opens it. */
+  async function startFromNow() {
+    if (starting) return;
+    starting = true;
+    try {
+      const e = props.entry;
+      const started = await actions.startTimer(e.ticketId, state.weekStart, e.billingType);
+      if (started) actions.select(started.id);
+    } finally {
+      starting = false;
+    }
+  }
 
   /** Only the fields the user changed; untouched times keep their seconds. */
   const patch = createMemo((): EntryPatch | null => {
@@ -82,9 +102,26 @@ export function EditPanel(props: { entry: Entry }) {
     <aside class="edit-panel">
       <header>
         <h3>{running() ? "Running entry" : "Edit entry"}</h3>
-        <button class="icon" onClick={() => actions.select(null)} title="Close (Esc)">
-          ×
-        </button>
+        <div class="header-actions">
+          <Show when={!running()}>
+            <button
+              type="button"
+              class="primary play"
+              disabled={alreadyRunning()}
+              onClick={() => void startFromNow()}
+              title={
+                alreadyRunning()
+                  ? "A timer is already running on this ticket"
+                  : "Start a new timer on this ticket from now (stops any running timer)"
+              }
+            >
+              <PlayIcon /> Start now
+            </button>
+          </Show>
+          <button class="icon" onClick={() => actions.select(null)} title="Close (Esc)">
+            ×
+          </button>
+        </div>
       </header>
 
       <Show when={props.entry.postedAt}>
@@ -104,6 +141,8 @@ export function EditPanel(props: { entry: Entry }) {
         <label>
           Ticket
           <TicketPicker value={ticket()} onSelect={(t) => setTicket(t)} />
+        </label>
+        <div class="ticket-meta">
           <Show when={ticket().notionUrl} fallback={<span class="ticket-link">{ticket().title}</span>}>
             {(url) => (
               <a class="ticket-link" href={url()} target="_blank" rel="noreferrer">
@@ -111,7 +150,23 @@ export function EditPanel(props: { entry: Entry }) {
               </a>
             )}
           </Show>
-        </label>
+          <button type="button" class="link" onClick={() => setEditingTicket(true)}>
+            Edit ticket
+          </button>
+        </div>
+        <Show when={!ticket().notionPageId}>
+          <p class="ticket-warning">No Notion page linked: this ticket is skipped when posting.</p>
+        </Show>
+        <Show when={editingTicket()}>
+          <TicketDialog
+            ticket={ticket()}
+            onClose={() => setEditingTicket(false)}
+            onSaved={(t) => {
+              actions.putTicket(t);
+              setTicket(t);
+            }}
+          />
+        </Show>
 
         <label>
           Date
@@ -173,5 +228,13 @@ export function EditPanel(props: { entry: Entry }) {
         </div>
       </form>
     </aside>
+  );
+}
+
+function PlayIcon() {
+  return (
+    <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+      <path d="M2 1 L9 5 L2 9 Z" fill="currentColor" />
+    </svg>
   );
 }

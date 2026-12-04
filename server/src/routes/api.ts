@@ -69,10 +69,10 @@ const entryQuery = z.object({
 });
 const confirmQuery = z.object({ confirmUnpost: z.stringbool().optional() });
 
-const timerStart = z.union([
-  z.object({ ticketId: id }),
-  z.object({ ticketKey: z.string().min(1) }),
-]);
+const timerStart = z.intersection(
+  z.union([z.object({ ticketId: id }), z.object({ ticketKey: z.string().min(1) })]),
+  z.object({ billingType: optShort }),
+);
 
 const aggregateBody = z.union([
   z.object({ entryIds: z.array(id).min(1) }),
@@ -169,7 +169,7 @@ export function apiRouter(db: DB, now: () => number): express.Router {
       if (!t) throw badRequest(`Unknown ticket ${b.ticketKey}`);
       ticketId = t.id;
     }
-    res.json(startTimer(db, ticketId, now()));
+    res.json(startTimer(db, ticketId, now(), b.billingType));
   });
   r.post("/timer/stop", (_req, res) => {
     res.json({ stopped: stopTimer(db, now()) });
